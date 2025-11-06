@@ -29,7 +29,14 @@ defmodule UrbanFleet.TripSupervisor do
       destination: destination
     }
 
-    case DynamicSupervisor.start_child(__MODULE__, {UrbanFleet.Trip, trip_data}) do
+    # FIX CRÍTICO: Especificar :temporary para que NO se reinicie automáticamente
+    child_spec = %{
+      id: trip_id,
+      start: {UrbanFleet.Trip, :start_link, [trip_data]},
+      restart: :temporary  # <-- ESTO ES LA SOLUCIÓN
+    }
+
+    case DynamicSupervisor.start_child(__MODULE__, child_spec) do
       {:ok, _pid} ->
         Logger.info("Viaje #{trip_id} creado exitosamente")
         {:ok, trip_id}

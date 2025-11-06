@@ -136,9 +136,10 @@ defmodule UrbanFleet.UserManager do
     {:noreply, new_users}
   end
 
+  # FIX: Agregar el handler para :trip_cancelled
   @impl true
-  def handle_cast({:trip_expired, client_username, trip_id}, users) do
-    Logger.warn("Viaje #{trip_id} expiró - penalizando cliente")
+  def handle_cast({:trip_cancelled, client_username, trip_id}, users) do
+    Logger.warning("Viaje #{trip_id} cancelado por cliente - penalizando")
 
     new_users = update_score(users, client_username, -5)
     save_users(new_users)

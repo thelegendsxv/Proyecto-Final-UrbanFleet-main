@@ -93,6 +93,55 @@ defmodule UrbanFleet.Server do
     end
   end
 
+  # CANCELAR VIAJE (cliente)
+  defp process_client_command({:cancel_trip, trip_id, client_username}) do
+    try do
+      case UrbanFleet.Trip.cancel_trip(trip_id, client_username) do
+        {:ok, :cancelled} ->
+          Logger.info("Viaje #{trip_id} cancelado por #{client_username}")
+          %{
+            success: true,
+            message: """
+            ✅ Viaje cancelado
+
+            ⚠️  Has perdido -5 puntos por cancelar
+            """
+          }
+
+        {:error, :unauthorized} ->
+          %{
+            success: false,
+            message: "❌ No puedes cancelar un viaje que no es tuyo"
+          }
+
+        {:error, :cannot_cancel} ->
+          %{
+            success: false,
+            message: "❌ Solo puedes cancelar viajes que ya fueron aceptados por un conductor"
+          }
+
+        {:error, reason} ->
+          Logger.error("Error al cancelar viaje: #{inspect(reason)}")
+          %{
+            success: false,
+            message: "❌ Error al cancelar el viaje: #{inspect(reason)}"
+          }
+      end
+    catch
+      :exit, {:noproc, _} ->
+        %{
+          success: false,
+          message: "⚠️ El viaje ya no existe (fue completado o expiró)"
+        }
+      kind, reason ->
+        Logger.error("Error inesperado al cancelar viaje: #{inspect(kind)} - #{inspect(reason)}")
+        %{
+          success: false,
+          message: "❌ Error al cancelar el viaje. Intenta de nuevo."
+        }
+    end
+  end
+
   # LISTAR VIAJES (conductor)
   defp process_client_command(:list_trips) do
     try do

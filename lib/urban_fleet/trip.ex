@@ -68,17 +68,21 @@ defmodule UrbanFleet.Trip do
 
   @impl true
   def init(trip_data) do
+    # Generar un token único para este timer de expiración
+    timer_token = make_ref()
+
     state = Map.merge(trip_data, %{
       status: :available,
       driver: nil,
       created_at: DateTime.utc_now(),
       started_at: nil,
       completed_at: nil,
-      expiration_timer: nil
+      expiration_timer: nil,
+      timer_token: timer_token
     })
 
-    # Programar verificación de expiración y guardar referencia
-    timer_ref = Process.send_after(self(), :check_expiration, @trip_duration)
+    # Programar verificación de expiración con el token
+    timer_ref = Process.send_after(self(), {:check_expiration, timer_token}, @trip_duration)
     state = Map.put(state, :expiration_timer, timer_ref)
 
     Logger.info("Viaje #{state.id} creado: #{state.origin} → #{state.destination}")
@@ -93,16 +97,20 @@ defmodule UrbanFleet.Trip do
 
   @impl true
   def handle_call({:accept_trip, driver_username}, _from, %{status: :available} = state) do
-    # Cancelar el timer de expiración ya que el viaje fue aceptado
+    # Cancelar el timer de expiración
     if state.expiration_timer do
       Process.cancel_timer(state.expiration_timer)
     end
+
+    # Generar un NUEVO token - esto invalida cualquier mensaje :check_expiration pendiente
+    new_timer_token = make_ref()
 
     new_state = %{state |
       status: :in_progress,
       driver: driver_username,
       started_at: DateTime.utc_now(),
-      expiration_timer: nil
+      expiration_timer: nil,
+      timer_token: new_timer_token
     }
 
     # Programar completado del viaje
@@ -121,7 +129,6 @@ defmodule UrbanFleet.Trip do
   @impl true
   def handle_call({:cancel_trip, client_username}, _from, %{client: client, status: :in_progress} = state) do
     if client == client_username do
-      # Solo permitir cancelar si está en progreso (ya fue aceptado por un conductor)
       Logger.info("Viaje #{state.id} cancelado por cliente #{client_username}")
 
       new_state = %{state |
@@ -135,7 +142,6 @@ defmodule UrbanFleet.Trip do
       # Registrar resultado
       UrbanFleet.Persistence.log_trip_result(new_state)
 
-      # Detener el GenServer
       {:stop, :normal, {:ok, :cancelled}, new_state}
     else
       {:reply, {:error, :unauthorized}, state}
@@ -148,25 +154,21 @@ defmodule UrbanFleet.Trip do
   end
 
   @impl true
-  def handle_info(:check_expiration, %{status: :available} = state) do
-    # Viaje expiró sin conductor - NO penalizar al cliente
-    Logger.warn("Viaje #{state.id} expiró sin conductor - sin penalización")
+  def handle_info({:check_expiration, token}, %{status: :available, timer_token: token} = state) do
+    Logger.warning("Viaje #{state.id} expiró sin conductor - sin penalización")
 
     new_state = %{state |
       status: :expired,
       completed_at: DateTime.utc_now()
     }
 
-    # NO llamar a trip_expired - solo registrar
     UrbanFleet.Persistence.log_trip_result(new_state)
-
-    # Detener el GenServer
     {:stop, :normal, new_state}
   end
 
   @impl true
-  def handle_info(:check_expiration, state) do
-    # El viaje fue aceptado o ya procesado, ignorar el mensaje
+  def handle_info({:check_expiration, _old_token}, state) do
+    # Token no coincide o estado incorrecto - IGNORAR completamente
     {:noreply, state}
   end
 
@@ -185,13 +187,11 @@ defmodule UrbanFleet.Trip do
     # Registrar resultado
     UrbanFleet.Persistence.log_trip_result(new_state)
 
-    # Detener el GenServer
     {:stop, :normal, new_state}
   end
 
   @impl true
   def handle_info(:complete_trip, state) do
-    # El viaje fue cancelado o ya completado
     {:noreply, state}
   end
 
