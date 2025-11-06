@@ -1,0 +1,13 @@
+2025-11-06 21:05:01; cliente=Jose; conductor=Juan; origen=Parque; destino=Hospital; status=Completado
+2025-11-06 21:05:21; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:05:41; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:06:01; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:06:21; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:06:41; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:07:01; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:07:21; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:07:41; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:08:01; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:08:21; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:08:41; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
+2025-11-06 21:09:01; cliente=Jose; conductor=ninguno; origen=Parque; destino=Hospital; status=Expirado
